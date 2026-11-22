@@ -52,11 +52,29 @@ public readonly partial struct BlockchainAddress : IEquatable<BlockchainAddress>
         if (EvmRegex().IsMatch(address))
             return "Ethereum/EVM";
 
+        if (TonUserFriendlyRegex().IsMatch(address) || TonRawRegex().IsMatch(address))
+            return "TON";
+
         if (BtcSegwitRegex().IsMatch(address) || BtcLegacyRegex().IsMatch(address))
             return "Bitcoin";
 
         if (TronRegex().IsMatch(address))
             return "Tron";
+
+        if (LitecoinRegex().IsMatch(address))
+            return "Litecoin";
+
+        if (DogecoinRegex().IsMatch(address))
+            return "Dogecoin";
+
+        if (RippleRegex().IsMatch(address))
+            return "XRP";
+
+        if (CosmosRegex().IsMatch(address))
+            return "Cosmos";
+
+        if (PolkadotRegex().IsMatch(address))
+            return "Polkadot";
 
         if (SolanaRegex().IsMatch(address))
             return "Solana";
@@ -85,6 +103,12 @@ public readonly partial struct BlockchainAddress : IEquatable<BlockchainAddress>
     [GeneratedRegex(@"^0x[a-fA-F0-9]{40}$", RegexOptions.Compiled)]
     private static partial Regex EvmRegex();
 
+    [GeneratedRegex(@"^(EQ|UQ)[a-zA-Z0-9_\-]{46}$", RegexOptions.Compiled)]
+    private static partial Regex TonUserFriendlyRegex();
+
+    [GeneratedRegex(@"^-?[0-9]:[a-fA-F0-9]{64}$", RegexOptions.Compiled)]
+    private static partial Regex TonRawRegex();
+
     [GeneratedRegex(@"^(bc1|[13])[a-zA-HJ-NP-Z0-9]{25,62}$", RegexOptions.Compiled)]
     private static partial Regex BtcLegacyRegex();
 
@@ -93,6 +117,21 @@ public readonly partial struct BlockchainAddress : IEquatable<BlockchainAddress>
 
     [GeneratedRegex(@"^T[1-9A-HJ-NP-Za-km-z]{33}$", RegexOptions.Compiled)]
     private static partial Regex TronRegex();
+
+    [GeneratedRegex(@"^(L|M|ltc1)[a-km-zA-HJ-NP-Z1-9]{26,43}$", RegexOptions.Compiled)]
+    private static partial Regex LitecoinRegex();
+
+    [GeneratedRegex(@"^D{1}[5-9A-HJ-NP-U]{1}[1-9A-HJ-NP-Za-km-z]{32}$", RegexOptions.Compiled)]
+    private static partial Regex DogecoinRegex();
+
+    [GeneratedRegex(@"^r[0-9a-zA-Z]{24,34}$", RegexOptions.Compiled)]
+    private static partial Regex RippleRegex();
+
+    [GeneratedRegex(@"^cosmos1[a-z0-9]{38}$", RegexOptions.Compiled)]
+    private static partial Regex CosmosRegex();
+
+    [GeneratedRegex(@"^1[0-9a-zA-Z]{47}$", RegexOptions.Compiled)]
+    private static partial Regex PolkadotRegex();
 
     [GeneratedRegex(@"^[1-9A-HJ-NP-Za-km-z]{32,44}$", RegexOptions.Compiled)]
     private static partial Regex SolanaRegex();

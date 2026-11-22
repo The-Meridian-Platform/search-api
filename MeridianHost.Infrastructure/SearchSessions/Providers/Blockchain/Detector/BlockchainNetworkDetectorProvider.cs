@@ -36,6 +36,15 @@ public class BlockchainNetworkDetectorProvider : ISearchProvider
     {
         return network switch
         {
+            "TON" => new BlockchainNetworkFinding
+            {
+                Address = address,
+                Network = "The Open Network (TON)",
+                AddressFormat = DetectTonFormat(address),
+                ExplorerUrl = $"https://tonscan.org/address/{address}",
+                SupportedChains = ["TON Mainnet", "Telegram Fragment (Usernames, Virtual Numbers, Gifts)"],
+                Description = "Address on The Open Network (TON). Deeply integrated with the Telegram ecosystem, Jettons (tokens), and Fragment NFT marketplace."
+            },
             "Ethereum/EVM" => new BlockchainNetworkFinding
             {
                 Address = address,
@@ -81,6 +90,51 @@ public class BlockchainNetworkDetectorProvider : ISearchProvider
                 SupportedChains = ["Solana Mainnet-Beta"],
                 Description = "Account address on the high-throughput Solana network (SPL tokens and programs)."
             },
+            "Litecoin" => new BlockchainNetworkFinding
+            {
+                Address = address,
+                Network = "Litecoin (LTC)",
+                AddressFormat = "Base58 / Bech32 (Legacy, P2SH, or native SegWit)",
+                ExplorerUrl = $"https://live.blockcypher.com/ltc/address/{address}/",
+                SupportedChains = ["Litecoin Mainnet"],
+                Description = "Native Litecoin network address. Script-based peer-to-peer cryptocurrency."
+            },
+            "Dogecoin" => new BlockchainNetworkFinding
+            {
+                Address = address,
+                Network = "Dogecoin (DOGE)",
+                AddressFormat = "Base58 (P2PKH with D prefix)",
+                ExplorerUrl = $"https://dogechain.info/address/{address}",
+                SupportedChains = ["Dogecoin Mainnet"],
+                Description = "Native Dogecoin network address. Open-source peer-to-peer digital currency."
+            },
+            "XRP" => new BlockchainNetworkFinding
+            {
+                Address = address,
+                Network = "XRP Ledger (Ripple)",
+                AddressFormat = "Base58 (r-prefixed Ripple address)",
+                ExplorerUrl = $"https://xrpscan.com/account/{address}",
+                SupportedChains = ["XRP Ledger"],
+                Description = "Account on the XRP Ledger. Often requires a Destination Tag for centralized exchange deposits."
+            },
+            "Cosmos" => new BlockchainNetworkFinding
+            {
+                Address = address,
+                Network = "Cosmos Hub (ATOM)",
+                AddressFormat = "Bech32 (cosmos1 prefix)",
+                ExplorerUrl = $"https://www.mintscan.io/cosmos/address/{address}",
+                SupportedChains = ["Cosmos Hub (Inter-Blockchain Communication / IBC)"],
+                Description = "Native Cosmos Hub account address using the IBC interoperability protocol."
+            },
+            "Polkadot" => new BlockchainNetworkFinding
+            {
+                Address = address,
+                Network = "Polkadot (DOT)",
+                AddressFormat = "SS58 (Substrate address format starting with 1)",
+                ExplorerUrl = $"https://polkadot.subscan.io/account/{address}",
+                SupportedChains = ["Polkadot Relay Chain"],
+                Description = "Multi-chain relay chain address on Polkadot utilizing the SS58 address format."
+            },
             _ => new BlockchainNetworkFinding
             {
                 Address = address,
@@ -91,6 +145,20 @@ public class BlockchainNetworkDetectorProvider : ISearchProvider
                 Description = "Identified blockchain network."
             }
         };
+    }
+
+    private static string DetectTonFormat(string address)
+    {
+        if (address.StartsWith("EQ", StringComparison.Ordinal))
+            return "User-Friendly Bounceable (Base64url - 48 chars)";
+
+        if (address.StartsWith("UQ", StringComparison.Ordinal))
+            return "User-Friendly Non-Bounceable (Base64url - 48 chars)";
+
+        if (address.Contains(':'))
+            return "Raw Hex (workchain_id:account_id - 64 hex)";
+
+        return "TON Standard Address";
     }
 
     private static string DetectBtcFormat(string address)
