@@ -9,8 +9,10 @@ using MeridianHost.Infrastructure.SearchSessions.Providers.Blockchain.Detector.C
 
 namespace MeridianHost.Infrastructure.SearchSessions.Providers.Blockchain.Detector;
 
-public class BlockchainNetworkDetectorProvider : ISearchProvider
+public class BlockchainNetworkDetectorProvider(HttpClient client) : ISearchProvider
 {
+    private readonly HttpClient _client = client;
+
     public string Key { get; } = "blockchain-network-detector";
 
     public bool CanHandle(SearchTarget target)
