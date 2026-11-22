@@ -1,14 +1,15 @@
 ﻿using System.Text.RegularExpressions;
 using CSharpFunctionalExtensions;
+using MeridianHost.Domain.SearchTargets.Enum;
 
 namespace MeridianHost.Domain.SearchTargets.ValueObjects;
 
 public readonly partial struct BlockchainAddress : IEquatable<BlockchainAddress>
 {
     public string Value { get; }
-    public string Network { get; }
+    public BlockchainType Network { get; }
 
-    private BlockchainAddress(string value, string network)
+    private BlockchainAddress(string value, BlockchainType network)
     {
         Value = value;
         Network = network;
@@ -25,10 +26,10 @@ public readonly partial struct BlockchainAddress : IEquatable<BlockchainAddress>
         if (network is null)
             return Result.Failure<BlockchainAddress>("Unsupported or invalid blockchain address format.");
 
-        return Result.Success(new BlockchainAddress(normalized, network));
+        return Result.Success(new BlockchainAddress(normalized, network.Value));
     }
 
-    public static BlockchainAddress Load(string value, string network = "Unknown")
+    public static BlockchainAddress Load(string value, BlockchainType network)
         => new BlockchainAddress(value, network);
 
     public static bool TryParse(string value, out BlockchainAddress address)
@@ -44,52 +45,52 @@ public readonly partial struct BlockchainAddress : IEquatable<BlockchainAddress>
         return false;
     }
 
-    public static string? DetectNetwork(string address)
+    public static BlockchainType? DetectNetwork(string address)
     {
         if (string.IsNullOrWhiteSpace(address))
             return null;
 
         if (EvmRegex().IsMatch(address))
-            return "Ethereum/EVM";
+            return BlockchainType.Ethereum;
 
         if (TonUserFriendlyRegex().IsMatch(address) || TonRawRegex().IsMatch(address))
-            return "TON";
+            return BlockchainType.Ton;
 
         if (BtcSegwitRegex().IsMatch(address) || BtcLegacyRegex().IsMatch(address))
-            return "Bitcoin";
+            return BlockchainType.Bitcoin;
 
         if (TronRegex().IsMatch(address))
-            return "Tron";
+            return BlockchainType.Tron;
 
         if (LitecoinRegex().IsMatch(address))
-            return "Litecoin";
+            return BlockchainType.Litecoin;
 
         if (DogecoinRegex().IsMatch(address))
-            return "Dogecoin";
+            return BlockchainType.Dogecoin;
 
         if (RippleRegex().IsMatch(address))
-            return "XRP";
+            return BlockchainType.Xrp;
 
         if (CosmosRegex().IsMatch(address))
-            return "Cosmos";
+            return BlockchainType.Cosmos;
 
         if (PolkadotRegex().IsMatch(address))
-            return "Polkadot";
+            return BlockchainType.Polkadot;
 
         if (SolanaRegex().IsMatch(address))
-            return "Solana";
+            return BlockchainType.Solana;
 
         return null;
     }
 
     public bool Equals(BlockchainAddress other)
-        => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
+        => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase) && Network == other.Network;
 
     public override bool Equals(object? obj)
         => obj is BlockchainAddress other && Equals(other);
 
     public override int GetHashCode()
-        => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
+        => HashCode.Combine(StringComparer.OrdinalIgnoreCase.GetHashCode(Value), Network);
 
     public static bool operator ==(BlockchainAddress left, BlockchainAddress right)
         => left.Equals(right);
