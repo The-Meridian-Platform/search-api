@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace MeridianHost.Infrastructure.SearchSessions.Providers.Blockchain.Ton.Contracts;
+namespace MeridianHost.Infrastructure.SearchSessions.Providers.Blockchain.Ton.Account.Contracts;
 
 public sealed class TonJettonInfoDto
 {

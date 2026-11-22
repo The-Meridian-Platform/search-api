@@ -9,9 +9,9 @@ using MeridianHost.Domain.SearchTargets;
 using MeridianHost.Domain.SearchTargets.Enum;
 using MeridianHost.Domain.SearchTargets.ValueObjects.Blockchain;
 using MeridianHost.Domain.SearchTargets.ValueObjects.Blockchain.Enum;
-using MeridianHost.Infrastructure.SearchSessions.Providers.Blockchain.Ton.Contracts;
+using MeridianHost.Infrastructure.SearchSessions.Providers.Blockchain.Ton.Account.Contracts;
 
-namespace MeridianHost.Infrastructure.SearchSessions.Providers.Blockchain.Ton;
+namespace MeridianHost.Infrastructure.SearchSessions.Providers.Blockchain.Ton.Account;
 
 public class TonAccountSearchProvider(HttpClient client) : ISearchProvider
 {
