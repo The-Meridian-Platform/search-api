@@ -1,8 +1,8 @@
 ﻿using System.Text.RegularExpressions;
 using CSharpFunctionalExtensions;
-using MeridianHost.Domain.SearchTargets.Enum;
+using MeridianHost.Domain.SearchTargets.ValueObjects.Blockchain.Enum;
 
-namespace MeridianHost.Domain.SearchTargets.ValueObjects;
+namespace MeridianHost.Domain.SearchTargets.ValueObjects.Blockchain;
 
 public readonly partial struct BlockchainAddress : IEquatable<BlockchainAddress>
 {

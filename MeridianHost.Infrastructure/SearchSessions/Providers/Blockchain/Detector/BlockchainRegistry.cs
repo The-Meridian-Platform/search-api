@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using MeridianHost.Domain.SearchTargets.Enum;
+using MeridianHost.Domain.SearchTargets.ValueObjects.Blockchain.Enum;
 using MeridianHost.Infrastructure.SearchSessions.Providers.Blockchain.Detector.Contracts;
 
 namespace MeridianHost.Infrastructure.SearchSessions.Providers.Blockchain.Detector;

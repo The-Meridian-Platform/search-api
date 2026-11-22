@@ -1,4 +1,4 @@
-namespace MeridianHost.Domain.SearchTargets.Enum;
+namespace MeridianHost.Domain.SearchTargets.ValueObjects.Blockchain.Enum;
 
 public enum BlockchainType
 {

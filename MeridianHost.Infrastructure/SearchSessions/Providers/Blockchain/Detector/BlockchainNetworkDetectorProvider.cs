@@ -4,7 +4,7 @@ using MeridianHost.Application.SearchSessions.Execute.Providers;
 using MeridianHost.Application.SearchSessions.Execute.Providers.Contracts;
 using MeridianHost.Domain.SearchTargets;
 using MeridianHost.Domain.SearchTargets.Enum;
-using MeridianHost.Domain.SearchTargets.ValueObjects;
+using MeridianHost.Domain.SearchTargets.ValueObjects.Blockchain;
 using MeridianHost.Infrastructure.SearchSessions.Providers.Blockchain.Detector.Contracts;
 
 namespace MeridianHost.Infrastructure.SearchSessions.Providers.Blockchain.Detector;
