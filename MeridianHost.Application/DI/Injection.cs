@@ -1,4 +1,5 @@
 using FluentValidation;
+using MeridianHost.Application.SearchSessions.Execute.Streaming;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MeridianHost.Application.DI;
@@ -14,7 +15,9 @@ public static class Injection
             .AddClasses(classes => classes.Where(end => end.Name.EndsWith("Handler", StringComparison.Ordinal)))
             .AsSelfWithInterfaces()
             .WithScopedLifetime());
-        
+
+        services.AddScoped<ISearchSessionStream, SearchSessionStream>();
+
         return services;
     }
 }

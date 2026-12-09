@@ -1,14 +1,15 @@
 ﻿using Grpc.Core;
+using MeridianHost.Api.Grpc.Mapping;
 using MeridianHost.Application.SearchSessions.Execute.Broadcasting.Contracts.Additional;
-using MeridianHost.Application.SearchSessions.Execute.Broadcasting.Repositories;
+using MeridianHost.Application.SearchSessions.Execute.Streaming;
 
 namespace MeridianHost.Api.Grpc.Realisations;
 
 public class SearchStreamGrpcService(
-    ISearchSessionBroadcaster broadcaster,
+    ISearchSessionStream sessionStream,
     ILogger<SearchStreamGrpcService> logger) : SearchStreamService.SearchStreamServiceBase
 {
-    private readonly ISearchSessionBroadcaster _broadcaster = broadcaster;
+    private readonly ISearchSessionStream _sessionStream = sessionStream;
     private readonly ILogger<SearchStreamGrpcService> _logger = logger;
 
     public override async Task SubscribeToSession(
@@ -21,52 +22,38 @@ public class SearchStreamGrpcService(
 
         _logger.LogInformation("Client subscribed to gRPC session stream {SessionId}", sessionId);
 
+        var finished = false;
+
         try
         {
-            await foreach (var evt in _broadcaster.SubscribeAsync(sessionId, context.CancellationToken))
+            await foreach (var searchSessionEvent in _sessionStream.ReadAsync(sessionId, context.CancellationToken))
             {
-                var response = new SearchStreamResponse
-                {
-                    SessionId = sessionId.ToString()
-                };
+                await responseStream.WriteAsync(searchSessionEvent.ToResponse());
 
-                switch (evt)
+                if (searchSessionEvent is SessionFinishedEvent)
                 {
-                    case SessionStartedEvent started:
-                        response.SessionStarted = new SessionStartedPayload
-                        {
-                            TargetValue = started.TargetValue,
-                            StartedAt = started.StartedAt.ToString("O")
-                        };
-                        break;
-                    
-                    case FindingDiscoveredEvent finding:
-                        response.FindingDiscovered = new FindingDiscoveredPayload
-                        {
-                            FindingId = finding.FindingId.ToString(),
-                            ProviderKey = finding.ProviderKey,
-                            Type = finding.Type,
-                            DataJson = finding.DataJson,
-                            CreatedAt = finding.CreatedAt.ToString("O")
-                        };
-                        break;
-                    case SessionFinishedEvent finished:
-                        response.SessionFinished = new SessionFinishedPayload
-                        {
-                            Status = finished.Status,
-                            FinishedAt = finished.FinishedAt.ToString("O"),
-                            TotalFindings = finished.TotalFindings
-                        };
-                        break;
+                    finished = true;
+                    break;
                 }
-                
-                await responseStream.WriteAsync(response);
             }
         }
-        
-        catch (OperationCanceledException)
+        catch (SearchSessionNotFoundException)
+        {
+            throw new RpcException(new Status(StatusCode.NotFound, $"Session {sessionId} was not found"));
+        }
+        catch (OperationCanceledException) when (context.CancellationToken.IsCancellationRequested)
         {
             _logger.LogInformation("Client disconnected from session {SessionId}", sessionId);
+            return;
         }
+
+        if (!finished)
+        {
+            throw new RpcException(new Status(
+                StatusCode.Aborted,
+                "The stream ended before the session finished. Reconnect to receive the full snapshot."));
+        }
+
+        _logger.LogInformation("gRPC stream for session {SessionId} completed", sessionId);
     }
 }

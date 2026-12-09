@@ -18,6 +18,7 @@ public static class Injection
         IConfiguration configuration)
     {
         services.AddSingleton<ISearchWorkQueue, SearchWorkQueue>();
+        services.AddSingleton(BuildBroadcastOptions(configuration));
         services.AddSingleton<ISearchSessionBroadcaster, SearchSessionBroadcaster>();
         services.AddSingleton(BuildExecutionOptions(configuration));
         services.AddTransient<SearchProviderFanOut>();
@@ -48,6 +49,17 @@ public static class Injection
         services.AddGrpc();
         
         return services;
+    }
+
+    private static BroadcastOptions BuildBroadcastOptions(IConfiguration configuration)
+    {
+        var section = configuration.GetSection("Broadcasting");
+        var options = new BroadcastOptions();
+
+        if (int.TryParse(section["SubscriberBufferSize"], out var bufferSize) && bufferSize > 0)
+            options = options with { SubscriberBufferSize = bufferSize };
+
+        return options;
     }
 
     private static SearchExecutionOptions BuildExecutionOptions(IConfiguration configuration)

@@ -1,72 +1,75 @@
 ﻿using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
-using System.Threading.Channels;
 using MeridianHost.Application.SearchSessions.Execute.Broadcasting.Contracts;
 using MeridianHost.Application.SearchSessions.Execute.Broadcasting.Contracts.Additional;
 using MeridianHost.Application.SearchSessions.Execute.Broadcasting.Repositories;
+using Microsoft.Extensions.Logging;
 
 namespace MeridianHost.Infrastructure.SearchSessions.Broadcasting;
 
-public class SearchSessionBroadcaster : ISearchSessionBroadcaster
+/// <summary>
+/// In-memory fan-out of live session events. Slow subscribers are disconnected instead of
+/// slowing down the search; they can reconnect and receive a fresh snapshot.
+/// </summary>
+public class SearchSessionBroadcaster(
+    BroadcastOptions options,
+    ILogger<SearchSessionBroadcaster> logger) : ISearchSessionBroadcaster
 {
-    private readonly ConcurrentDictionary<Guid, List<Channel<SearchSessionEvent>>> _subscribers = new();
-    private readonly object _lock = new();
-    
-    public ValueTask PublishAsync(SearchSessionEvent searchSessionEvent, CancellationToken cancellationToken = default)
+    private readonly ConcurrentDictionary<Guid, SubscriberCollection> _subscribers = new();
+
+    public ValueTask PublishAsync(
+        SearchSessionEvent searchSessionEvent,
+        CancellationToken cancellationToken = default)
     {
-        if (_subscribers.TryGetValue(searchSessionEvent.SessionId, out var channels))
+        if (!_subscribers.TryGetValue(searchSessionEvent.SessionId, out var subscribers))
+            return ValueTask.CompletedTask;
+
+        var isFinal = searchSessionEvent is SessionFinishedEvent;
+
+        foreach (var channel in subscribers.Snapshot())
         {
-            List<Channel<SearchSessionEvent>> targets;
-            
-            lock (_lock) targets = [..channels];
-
-            foreach (var channel in targets)
+            if (!channel.TryPublish(searchSessionEvent))
             {
-                channel.Writer.TryWrite(searchSessionEvent);
+                logger.LogWarning(
+                    "Subscriber of session {SessionId} fell behind and was disconnected; reconnect to get a snapshot",
+                    searchSessionEvent.SessionId);
 
-                if (searchSessionEvent is SessionFinishedEvent)
-                    channel.Writer.TryComplete();
+                channel.Complete();
+                subscribers.Remove(channel);
+                continue;
             }
-            
-            if (searchSessionEvent is SessionFinishedEvent)
-                _subscribers.TryRemove(searchSessionEvent.SessionId, out _);
+
+            if (isFinal)
+                channel.Complete();
         }
+
+        if (isFinal)
+            _subscribers.TryRemove(searchSessionEvent.SessionId, out _);
 
         return ValueTask.CompletedTask;
     }
 
     public async IAsyncEnumerable<SearchSessionEvent> SubscribeAsync(
-        Guid sessionId, 
+        Guid sessionId,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        var channel = Channel.CreateUnbounded<SearchSessionEvent>(new UnboundedChannelOptions
-        {
-            SingleReader = true,
-            SingleWriter = true
-        });
-
-        lock (_lock)
-        {
-            var list = _subscribers.GetOrAdd(sessionId, _ => []);
-            list.Add(channel);
-        }
+        var subscribers = _subscribers.GetOrAdd(sessionId, _ => new SubscriberCollection());
+        var channel = subscribers.Add(options.SubscriberBufferSize);
 
         try
         {
-            await foreach (var evt in channel.Reader.ReadAllAsync(cancellationToken))
-                yield return evt;
+            await foreach (var searchSessionEvent in channel.ReadAllAsync(cancellationToken))
+                yield return searchSessionEvent;
         }
-
         finally
         {
-            lock (_lock)
+            subscribers.Remove(channel);
+
+            if (subscribers.IsEmpty &&
+                _subscribers.TryGetValue(sessionId, out var current) &&
+                ReferenceEquals(current, subscribers))
             {
-                if (_subscribers.TryGetValue(sessionId, out var list))
-                {
-                    list.Remove(channel);
-                    if (list.Count == 0)
-                        _subscribers.TryRemove(sessionId, out _);
-                }
+                _subscribers.TryRemove(sessionId, out _);
             }
         }
     }
