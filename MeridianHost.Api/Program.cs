@@ -29,7 +29,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddOpenApi();
 
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure();
+builder.Services.AddInfrastructure(configuration);
 builder.Services.AddPersistence(configuration);
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

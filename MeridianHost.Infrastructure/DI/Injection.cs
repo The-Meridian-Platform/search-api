@@ -1,19 +1,28 @@
+using System.Globalization;
 using MeridianHost.Application.SearchSessions.Execute.Broadcasting.Repositories;
 using MeridianHost.Application.SearchSessions.Execute.Providers;
 using MeridianHost.Application.SearchSessions.Execute.Queue;
 using MeridianHost.Infrastructure.SearchSessions.Broadcasting;
 using MeridianHost.Infrastructure.SearchSessions.Queue;
 using MeridianHost.Infrastructure.SearchSessions.Workers;
+using MeridianHost.Infrastructure.SearchSessions.Workers.Execution;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MeridianHost.Infrastructure.DI;
 
 public static class Injection
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services)
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration)
     {
         services.AddSingleton<ISearchWorkQueue, SearchWorkQueue>();
         services.AddSingleton<ISearchSessionBroadcaster, SearchSessionBroadcaster>();
+        services.AddSingleton(BuildExecutionOptions(configuration));
+        services.AddTransient<SearchProviderFanOut>();
+        services.AddTransient<SearchSessionFinalizer>();
+        services.AddTransient<SearchSessionProcessor>();
 
         services.AddHttpClient();
 
@@ -39,5 +48,25 @@ public static class Injection
         services.AddGrpc();
         
         return services;
+    }
+
+    private static SearchExecutionOptions BuildExecutionOptions(IConfiguration configuration)
+    {
+        var section = configuration.GetSection("SearchExecution");
+        var options = new SearchExecutionOptions();
+
+        if (int.TryParse(section["MaxDegreeOfParallelism"], out var maxDegree) && maxDegree > 0)
+            options = options with { MaxDegreeOfParallelism = maxDegree };
+
+        if (int.TryParse(section["FindingsBatchSize"], out var batchSize) && batchSize > 0)
+            options = options with { FindingsBatchSize = batchSize };
+
+        if (TimeSpan.TryParse(section["SessionTimeout"], CultureInfo.InvariantCulture, out var timeout) &&
+            timeout > TimeSpan.Zero)
+        {
+            options = options with { SessionTimeout = timeout };
+        }
+
+        return options;
     }
 }

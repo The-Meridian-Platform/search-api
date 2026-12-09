@@ -34,7 +34,9 @@ public class CreateSearchSessionHandler(
         if (searchSession.IsFailure)
             return Result.Failure<CreateSearchSessionResponse>(searchSession.Error);
 
-        await _repository.AddAsync(searchSession.Value, cancellationToken);
+        var addResult = await _repository.AddAsync(searchSession.Value, cancellationToken);
+        if (addResult.IsFailure)
+            return Result.Failure<CreateSearchSessionResponse>(addResult.Error);
 
         await _workQueue.EnqueueAsync(searchSession.Value.Id, cancellationToken);
 

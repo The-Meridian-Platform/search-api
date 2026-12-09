@@ -23,6 +23,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\MeridianHost.Domain\MeridianHost.Domain.csproj" />
+        <ProjectReference Include="..\MeridianHost.Infrastructure\MeridianHost.Infrastructure.csproj" />
     </ItemGroup>
 
 </Project>
