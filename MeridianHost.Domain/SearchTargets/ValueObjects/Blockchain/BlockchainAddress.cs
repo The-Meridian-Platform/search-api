@@ -1,10 +1,9 @@
-﻿using System.Text.RegularExpressions;
-using CSharpFunctionalExtensions;
+﻿using CSharpFunctionalExtensions;
 using MeridianHost.Domain.SearchTargets.ValueObjects.Blockchain.Enum;
 
 namespace MeridianHost.Domain.SearchTargets.ValueObjects.Blockchain;
 
-public readonly partial struct BlockchainAddress : IEquatable<BlockchainAddress>
+public readonly struct BlockchainAddress : IEquatable<BlockchainAddress>
 {
     public string Value { get; }
     public BlockchainType Network { get; }
@@ -15,13 +14,19 @@ public readonly partial struct BlockchainAddress : IEquatable<BlockchainAddress>
         Network = network;
     }
 
-    public static Result<BlockchainAddress> Create(string rawValue)
+    /// <param name="rawValue">Address to validate.</param>
+    /// <param name="allowAmbiguousFormats">
+    /// When the caller explicitly selected the blockchain target type, short Base58 values
+    /// (for example Solana keys with leading zero bytes) may be accepted even though they
+    /// could also be a username. Auto-detection keeps this disabled.
+    /// </param>
+    public static Result<BlockchainAddress> Create(string rawValue, bool allowAmbiguousFormats = false)
     {
         if (string.IsNullOrWhiteSpace(rawValue))
             return Result.Failure<BlockchainAddress>("Blockchain address cannot be empty.");
 
         var normalized = rawValue.Trim();
-        var network = DetectNetwork(normalized);
+        var network = DetectNetwork(normalized, allowAmbiguousFormats);
 
         if (network is null)
             return Result.Failure<BlockchainAddress>("Unsupported or invalid blockchain address format.");
@@ -33,8 +38,11 @@ public readonly partial struct BlockchainAddress : IEquatable<BlockchainAddress>
         => new BlockchainAddress(value, network);
 
     public static bool TryParse(string value, out BlockchainAddress address)
+        => TryParse(value, false, out address);
+
+    public static bool TryParse(string value, bool allowAmbiguousFormats, out BlockchainAddress address)
     {
-        var result = Create(value);
+        var result = Create(value, allowAmbiguousFormats);
         if (result.IsSuccess)
         {
             address = result.Value;
@@ -45,39 +53,42 @@ public readonly partial struct BlockchainAddress : IEquatable<BlockchainAddress>
         return false;
     }
 
-    public static BlockchainType? DetectNetwork(string address)
+    public static BlockchainType? DetectNetwork(string address, bool allowAmbiguousFormats = false)
     {
         if (string.IsNullOrWhiteSpace(address))
             return null;
 
-        if (EvmRegex().IsMatch(address))
+        var value = address.Trim();
+
+        // Order matters: the most specific formats are checked first.
+        if (BlockchainAddressCodec.IsEthereum(value))
             return BlockchainType.Ethereum;
 
-        if (TonUserFriendlyRegex().IsMatch(address) || TonRawRegex().IsMatch(address))
+        if (BlockchainAddressCodec.IsTon(value))
             return BlockchainType.Ton;
 
-        if (BtcSegwitRegex().IsMatch(address) || BtcLegacyRegex().IsMatch(address))
+        if (BlockchainAddressCodec.IsBitcoin(value))
             return BlockchainType.Bitcoin;
 
-        if (TronRegex().IsMatch(address))
+        if (BlockchainAddressCodec.IsTron(value))
             return BlockchainType.Tron;
 
-        if (LitecoinRegex().IsMatch(address))
+        if (BlockchainAddressCodec.IsLitecoin(value))
             return BlockchainType.Litecoin;
 
-        if (DogecoinRegex().IsMatch(address))
+        if (BlockchainAddressCodec.IsDogecoin(value))
             return BlockchainType.Dogecoin;
 
-        if (RippleRegex().IsMatch(address))
+        if (BlockchainAddressCodec.IsXrp(value))
             return BlockchainType.Xrp;
 
-        if (CosmosRegex().IsMatch(address))
+        if (BlockchainAddressCodec.IsCosmos(value))
             return BlockchainType.Cosmos;
 
-        if (PolkadotRegex().IsMatch(address))
+        if (BlockchainAddressCodec.IsPolkadot(value))
             return BlockchainType.Polkadot;
 
-        if (SolanaRegex().IsMatch(address))
+        if (BlockchainAddressCodec.IsSolana(value, allowAmbiguousFormats))
             return BlockchainType.Solana;
 
         return null;
@@ -100,40 +111,4 @@ public readonly partial struct BlockchainAddress : IEquatable<BlockchainAddress>
 
     public override string ToString()
         => Value;
-
-    [GeneratedRegex(@"^0x[a-fA-F0-9]{40}$", RegexOptions.Compiled)]
-    private static partial Regex EvmRegex();
-
-    [GeneratedRegex(@"^(EQ|UQ)[a-zA-Z0-9_\-]{46}$", RegexOptions.Compiled)]
-    private static partial Regex TonUserFriendlyRegex();
-
-    [GeneratedRegex(@"^-?[0-9]:[a-fA-F0-9]{64}$", RegexOptions.Compiled)]
-    private static partial Regex TonRawRegex();
-
-    [GeneratedRegex(@"^(bc1|[13])[a-zA-HJ-NP-Z0-9]{25,62}$", RegexOptions.Compiled)]
-    private static partial Regex BtcLegacyRegex();
-
-    [GeneratedRegex(@"^bc1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{38,59}$", RegexOptions.Compiled)]
-    private static partial Regex BtcSegwitRegex();
-
-    [GeneratedRegex(@"^T[1-9A-HJ-NP-Za-km-z]{33}$", RegexOptions.Compiled)]
-    private static partial Regex TronRegex();
-
-    [GeneratedRegex(@"^(L|M|ltc1)[a-km-zA-HJ-NP-Z1-9]{26,43}$", RegexOptions.Compiled)]
-    private static partial Regex LitecoinRegex();
-
-    [GeneratedRegex(@"^D{1}[5-9A-HJ-NP-U]{1}[1-9A-HJ-NP-Za-km-z]{32}$", RegexOptions.Compiled)]
-    private static partial Regex DogecoinRegex();
-
-    [GeneratedRegex(@"^r[0-9a-zA-Z]{24,34}$", RegexOptions.Compiled)]
-    private static partial Regex RippleRegex();
-
-    [GeneratedRegex(@"^cosmos1[a-z0-9]{38}$", RegexOptions.Compiled)]
-    private static partial Regex CosmosRegex();
-
-    [GeneratedRegex(@"^1[0-9a-zA-Z]{47}$", RegexOptions.Compiled)]
-    private static partial Regex PolkadotRegex();
-
-    [GeneratedRegex(@"^[1-9A-HJ-NP-Za-km-z]{32,44}$", RegexOptions.Compiled)]
-    private static partial Regex SolanaRegex();
 }

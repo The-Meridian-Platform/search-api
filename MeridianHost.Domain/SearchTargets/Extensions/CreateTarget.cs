@@ -63,9 +63,9 @@ public static class CreateTarget
                 SearchTargetType.PhoneNumber));
     }
 
-    public static Result<SearchTarget> CreateBlockchainAddress(string value)
+    public static Result<SearchTarget> CreateBlockchainAddress(string value, bool allowAmbiguousFormats = false)
     {
-        var address = BlockchainAddress.Create(value);
+        var address = BlockchainAddress.Create(value, allowAmbiguousFormats);
 
         return address.IsFailure
             ? Result.Failure<SearchTarget>(address.Error)
